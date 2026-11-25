@@ -31,6 +31,7 @@
 - Fix a crash when `Database#statement_timeout=` is called on a closed database. It now raises `SQLite3::Exception`, as the other `Database` methods do. #767 @jhawthorn
 - `Statement#database_name` returns `nil` when SQLite provides no database name for the column, for example for `a+1` in `SELECT a, a+1 FROM t` or for column index `-1`. Previously it crashed the process. The method is defined only when the linked SQLite is built with `SQLITE_ENABLE_COLUMN_METADATA`; the precompiled native gems do not define it. #780 @flavorjones
 - Fix `Database#serialize` raising `NoMemoryError` when SQLite 3.55.0 or later cannot read a page of the database. It now raises `SQLite3::IOException`. With SQLite before 3.55.0, `Database#serialize` raises no error and returns the image with the unreadable pages filled with zeros. #794 @flavorjones
+- Fix a crash when `Database#deserialize` is called on the destination of an unfinished `SQLite3::Backup`. It now raises `SQLite3::BusyException`, as it already did for the source. `SQLite3::Backup.new` raises `SQLite3::BusyException` when a callback inside `Database#deserialize` starts a backup to that `Database`. #785 @AmirWilayah @flavorjones
 
 ## 2.10.2 / 2026-10-26
 
