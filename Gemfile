@@ -8,7 +8,7 @@ group :test do
   gem "ruby_memcheck", "3.0.1" if Gem::Platform.local.os == "linux"
 
   gem "rake-compiler", "1.3.3"
-  gem "rake-compiler-dock", "1.12.0"
+  gem "rake-compiler-dock", "1.13.0.rc1"
 end
 
 group :development do
