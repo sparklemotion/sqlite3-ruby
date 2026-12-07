@@ -26,8 +26,8 @@ env:
 jobs:
   ruby_versions:
     outputs:
-      setup_ruby: "['3.2', '3.3', '3.4', '4.0']"
-      image_tag: "['3.2', '3.3', '3.4', '4.0']"
+      setup_ruby: "['3.2', '3.3', '3.4', '4.0', '4.1.0-preview1']"
+      image_tag: "['3.2', '3.3', '3.4', '4.0', '4.1.0-preview1']"
     runs-on: ubuntu-latest
     steps:
       - run: echo "generating rubies ..."
@@ -72,6 +72,9 @@ jobs:
         os: [ubuntu, macos, windows]
         ruby: ${{ fromJSON(needs.ruby_versions.outputs.setup_ruby) }}
         syslib: [enable, disable]
+        exclude:
+          # RubyInstaller has no 4.1.0-preview1
+          - { os: windows, ruby: 4.1.0-preview1 }
         include:
           # additional compilation flags for homebrew
           - { os: macos, syslib: enable, compile_flags: "--with-opt-dir=$(brew --prefix sqlite3)" }
@@ -150,6 +153,9 @@ jobs:
       matrix:
         os: [ubuntu, macos, windows]
         ruby: ${{ fromJSON(needs.ruby_versions.outputs.setup_ruby) }}
+        exclude:
+          # RubyInstaller has no 4.1.0-preview1
+          - { os: windows, ruby: 4.1.0-preview1 }
         include:
           - { os: windows, ruby: ucrt }
           - { os: windows, ruby: mswin }
@@ -212,6 +218,9 @@ jobs:
         os: [ubuntu, macos, windows]
         ruby: ${{ fromJSON(needs.ruby_versions.outputs.setup_ruby) }}
         syslib: [enable, disable]
+        exclude:
+          # RubyInstaller has no 4.1.0-preview1
+          - { os: windows, ruby: 4.1.0-preview1 }
         include:
           # additional compilation flags for homebrew
           - { os: macos, syslib: enable, compile_flags: "--with-opt-dir=$(brew --prefix sqlite3)" }
@@ -289,7 +298,11 @@ jobs:
       matrix:
         os: [windows-latest, macos-15-intel, macos-15]
         ruby: ${{ fromJSON(needs.ruby_versions.outputs.setup_ruby) }}
+        exclude:
+          # RubyInstaller has no 4.1.0-preview1, so test the 4.1 native library with head
+          - { os: windows-latest, ruby: 4.1.0-preview1 }
         include:
+          - { os: windows-latest, platform: x64-mingw-ucrt, ruby: head }
           - os: macos-15-intel
             platform: x86_64-darwin
           - os: macos-15
@@ -323,6 +336,7 @@ jobs:
           - { ruby: "3.3", flavor: "alpine3.19" }
           - { ruby: "3.4", flavor: "alpine" }
           - { ruby: "4.0", flavor: "alpine" }
+          - { ruby: "4.1.0-preview1", flavor: "alpine" }
     runs-on: ubuntu-latest
     container:
       image: ruby:${{ matrix.ruby }}-${{ matrix.flavor }}
