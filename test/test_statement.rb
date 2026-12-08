@@ -294,6 +294,18 @@ module SQLite3
       stmt.close
     end
 
+    def test_bind_integer_at_signed_64_bit_limits
+      min = -(2**63)
+      max = 2**63 - 1
+      [min, max].each do |value|
+        assert_equal ["integer", value], @db.get_first_row("SELECT typeof(?1), ?1", [value])
+      end
+
+      [min - 1, max + 1].each do |value|
+        assert_equal ["real", value.to_f], @db.get_first_row("SELECT typeof(?1), ?1", [value])
+      end
+    end
+
     def test_bind_double
       stmt = SQLite3::Statement.new(@db, "select ?")
       stmt.bind_param(1, 2.2)

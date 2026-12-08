@@ -228,6 +228,19 @@ parameter back to NULL:
 `Database#execute` and the related `Database` methods prepare a new statement
 for each call, so values bound in one call never carry over to the next.
 
+## What happens when I bind a large Ruby Integer?
+
+SQLite stores signed 64-bit integers exactly, from `-(2**63)` through `2**63 - 1`. The gem binds integers outside that range as floating-point values (SQLite `REAL`), so two distinct integers can compare equal.
+
+```ruby
+id = 2**63
+db.get_first_value("SELECT typeof(?)", [id])                 # => "real"
+db.get_first_value("SELECT ? = ?", [id, id + 1])             # => 1
+db.get_first_value("SELECT ? = ?", [id.to_s, (id + 1).to_s]) # => 0
+```
+
+For exact identifiers that can exceed the integer range, use a column with `TEXT` affinity and bind the decimal strings on both insertion and lookup. A column with numeric affinity can convert numeric-looking strings back to numbers.
+
 ## How do I discover metadata about a query result?
   
 IMPORTANT: `Database#execute` returns an Array of Array of Strings
