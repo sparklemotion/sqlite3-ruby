@@ -1127,6 +1127,11 @@ db_filename(VALUE self, VALUE db_name)
  * in-memory database or a "TEMP" database, this is the same sequence of bytes
  * which would be written to disk if that database were backed up to disk.
  *
+ * Raises SQLite3::IOException if SQLite reads the first page of the database
+ * but cannot read a later page, and NoMemoryError if SQLite cannot allocate
+ * memory for the copy. With SQLite before 3.55.0, this method raises no error
+ * and returns the image with the unreadable pages filled with zeros.
+ *
  * Note: This method will only be defined if SQLite was compiled without
  * +SQLITE_OMIT_DESERIALIZE+.
  *
@@ -1156,7 +1161,20 @@ serialize(int argc, VALUE *argv, VALUE self)
                  zSchema ? zSchema : "main");
     }
     if (data == NULL && size > 0) {
-        rb_raise(rb_eNoMemError, "failed to allocate %lld bytes for serialization", (long long)size);
+        /* SQLite returns NULL for both a failed allocation and a failed page read,
+         * and sets no error code. Allocating again tells the two apart. A page
+         * read that fails for lack of memory is reported as an I/O error. */
+        void *probe = sqlite3_malloc64((sqlite3_uint64)size);
+        if (probe == NULL) {
+            rb_raise(rb_eNoMemError, "failed to allocate %lld bytes for serialization", (long long)size);
+        }
+        sqlite3_free(probe);
+
+        VALUE error = rb_exc_new_str(rb_path2class("SQLite3::IOException"),
+                                     rb_sprintf("unable to serialize database \"%s\": failed to read a page",
+                                                zSchema ? zSchema : "main"));
+        rb_iv_set(error, "@code", INT2FIX(SQLITE_IOERR));
+        rb_exc_raise(error);
     }
 
     result = rb_str_new((const char *)data, (long)size);
