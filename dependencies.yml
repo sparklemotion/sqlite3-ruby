@@ -1,13 +1,13 @@
 sqlite3:
   # checksum verified by first checking the published sha3(256) checksum against https://sqlite.org/download.html:
-  # b6ced585c750916b1052667239a12c25a7ff34e7f06e1e6e01ecb0427657d9c4
+  # 21ba795069fe2197759d1622c281c299e1953c6640c327bc5604e2b0a8367a27
   #
-  # $ openssl dgst -sha3-256 -r ports/archives/sqlite-autoconf-3540100.tar.gz
-  # b6ced585c750916b1052667239a12c25a7ff34e7f06e1e6e01ecb0427657d9c4 *ports/archives/sqlite-autoconf-3540100.tar.gz
+  # $ openssl dgst -sha3-256 -r ports/archives/sqlite-autoconf-3550000.tar.gz
+  # 21ba795069fe2197759d1622c281c299e1953c6640c327bc5604e2b0a8367a27 *ports/archives/sqlite-autoconf-3550000.tar.gz
   #
-  # $ sha256sum ports/archives/sqlite-autoconf-3540100.tar.gz
-  # 926ef8d3eab93fbf6e06011901273eec076b25594a4e1cdadd50c987f4f6d64e  ports/archives/sqlite-autoconf-3540100.tar.gz
-  version: "3.54.1"
+  # $ sha256sum ports/archives/sqlite-autoconf-3550000.tar.gz
+  # 1d9c4569215c99f8e8e1c4a8aa405a89105de45bb1ce010a6bfba9dfa74049e8  ports/archives/sqlite-autoconf-3550000.tar.gz
+  version: "3.55.0"
   files:
-    - url: "https://sqlite.org/2026/sqlite-autoconf-3540100.tar.gz"
-      sha256: "926ef8d3eab93fbf6e06011901273eec076b25594a4e1cdadd50c987f4f6d64e"
+    - url: "https://sqlite.org/2026/sqlite-autoconf-3550000.tar.gz"
+      sha256: "1d9c4569215c99f8e8e1c4a8aa405a89105de45bb1ce010a6bfba9dfa74049e8"

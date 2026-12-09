@@ -2,6 +2,17 @@
 
 ## next / unreleased
 
+### Dependencies
+
+- Vendored sqlite is updated to [v3.55.0](https://www.sqlite.org/releaselog/3_55_0.html) (from v3.54.1). #793 @flavorjones
+
+  Notable changes in this version include:
+  - A DDL statement now fails while another statement on the same connection is part-way through writing to the table being modified.
+  - `ALTER TABLE DROP COLUMN` now fails while another statement on the same connection that reads the database is unfinished.
+  - `ALTER TABLE RENAME COLUMN` now raises an error for a column used in a `USING` clause or `NATURAL JOIN` where the rename cannot be done correctly.
+  - `SQLITE_LIMIT_EXPR_DEPTH` now also counts nested subqueries and generated column chains, so some statements nested deeper than the default limit of 1000 now fail.
+  - Setting the FTS5 `secure-delete` option on a contentless-delete table is now an error. Previously it had no effect.
+
 ### Added
 
 - Experimental Ractor support. On Ruby 3.4 and later, when SQLite is compiled thread-safe, the extension declares itself Ractor-safe, and each Ractor can open and use its own connections. `SQLite3.ractor_safe?` reports whether the extension made the declaration. See [RACTOR.md](RACTOR.md) for the limits on sharing connections between Ractors and on fork safety. We welcome bug reports, but we recommend caution before using Ractor support in production applications. #749 @rubys @sandlerr @tenderlove @flavorjones
