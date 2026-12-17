@@ -860,6 +860,88 @@ module SQLite3
       end
     end
 
+    def test_busy_timeout_when_conversion_closes_database
+      timeout = converting_to(100, via: :to_int) { @db.close }
+      assert_closed_error("database") { @db.busy_timeout = timeout }
+    end
+
+    def test_statement_timeout_when_conversion_closes_database
+      timeout = converting_to(100, via: :to_int) { @db.close }
+      assert_closed_error("database") { @db.statement_timeout = timeout }
+    end
+
+    def test_define_function_when_name_conversion_closes_database
+      name = converting_to("foo", via: :to_str) { @db.close }
+      assert_closed_error("database") { @db.define_function(name) {} }
+    end
+
+    def test_define_function_with_flags_when_flags_conversion_closes_database
+      flags = converting_to(SQLite3::Constants::TextRep::UTF8, via: :to_int) { @db.close }
+      assert_closed_error("database") { @db.define_function_with_flags("foo", flags) {} }
+    end
+
+    def test_create_aggregate_when_arity_conversion_closes_database
+      arity = converting_to(1, via: :to_int) { @db.close }
+      assert_closed_error("database") do
+        @db.create_aggregate("foo", arity) do
+          step { |ctx, a| }
+          finalize { |ctx| ctx.result = 1 }
+        end
+      end
+    end
+
+    def test_create_aggregate_when_name_conversion_closes_database
+      name = converting_to("foo", via: :to_str) { @db.close }
+      assert_closed_error("database") do
+        @db.create_aggregate(name, 1) do
+          step { |ctx, a| }
+          finalize { |ctx| ctx.result = 1 }
+        end
+      end
+    end
+
+    def test_create_aggregate_handler_when_arity_closes_database
+      db = @db
+      handler = Class.new do
+        define_singleton_method(:name) { "foo" }
+        define_singleton_method(:arity) do
+          db.close
+          1
+        end
+      end
+      assert_closed_error("database") { @db.create_aggregate_handler(handler) }
+    end
+
+    def test_collation_when_name_conversion_closes_database
+      name = converting_to("foo", via: :to_str) { @db.close }
+      assert_closed_error("database") { @db.collation(name, Object.new) }
+    end
+
+    def test_filename_when_conversion_closes_database
+      name = converting_to("main", via: :to_str) { @db.close }
+      assert_closed_error("database") { @db.filename(name) }
+    end
+
+    def test_execute_batch2_when_sql_conversion_closes_database
+      sql = converting_to("select 1", via: :to_str) { @db.close }
+      assert_closed_error("database") { @db.execute_batch2(sql) }
+    end
+
+    def test_enable_load_extension_when_conversion_closes_database
+      skip("extensions are not supported") unless @db.respond_to?(:enable_load_extension)
+
+      onoff = converting_to(0, via: :to_int) { @db.close }
+      assert_closed_error("database") { @db.enable_load_extension(onoff) }
+    end
+
+    def test_load_extension_when_path_conversion_closes_database
+      skip("extensions are not supported") unless @db.respond_to?(:load_extension_internal, true)
+
+      path = converting_to("/path/to/extension", via: :to_str) { @db.close }
+      specifier = Struct.new(:to_path).new(path)
+      assert_closed_error("database") { @db.load_extension(specifier) }
+    end
+
     def test_define_aggregate
       @db.execute "create table foo ( a integer primary key, b text )"
       @db.execute "insert into foo ( b ) values ( 'foo' )"
@@ -1218,6 +1300,13 @@ module SQLite3
       assert_raise(SQLite3::Exception) { @db.serialize }
     end
 
+    def test_serialize_when_name_conversion_closes_database
+      skip("serialize not supported") unless @db.respond_to?(:serialize)
+
+      name = converting_to("main", via: :to_str) { @db.close }
+      assert_closed_error("database") { @db.serialize(name) }
+    end
+
     def test_deserialize
       skip("deserialize not supported") unless @db.respond_to?(:deserialize)
 
@@ -1294,6 +1383,20 @@ module SQLite3
       data = "SQLite format 3\0" + ("\0" * 84) # minimal header
       @db.close
       assert_raise(SQLite3::Exception) { @db.deserialize(data) }
+    end
+
+    def test_deserialize_when_data_conversion_closes_database
+      skip("deserialize not supported") unless @db.respond_to?(:deserialize)
+
+      data = converting_to(SQLite3::Database.new(":memory:").serialize, via: :to_str) { @db.close }
+      assert_closed_error("database") { @db.deserialize(data) }
+    end
+
+    def test_deserialize_when_name_conversion_closes_database
+      skip("deserialize not supported") unless @db.respond_to?(:deserialize)
+
+      name = converting_to("main", via: :to_str) { @db.close }
+      assert_closed_error("database") { @db.deserialize(SQLite3::Database.new(":memory:").serialize, name) }
     end
 
     def test_deserialize_invalid_data

@@ -121,6 +121,20 @@ module SQLite3
       ENV["LD_PRELOAD"] =~ /valgrind|vgpreload/
     end
 
+    def converting_to(value, via:, &before)
+      Object.new.tap do |arg|
+        arg.define_singleton_method(via) do
+          before.call
+          value
+        end
+      end
+    end
+
+    def assert_closed_error(handle, &block)
+      error = assert_raise(SQLite3::Exception, &block)
+      assert_equal("cannot use a closed #{handle}", error.message)
+    end
+
     def skip_if_timing_unreliable
       skip("valgrind is too slow to measure throughput") if i_am_running_in_valgrind
       skip("GC stress is too slow to measure throughput") if gc_level == :stress

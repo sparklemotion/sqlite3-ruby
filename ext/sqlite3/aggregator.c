@@ -198,10 +198,6 @@ rb_sqlite3_define_aggregator2(VALUE self, VALUE aggregator, VALUE ruby_name)
     VALUE aw;
     VALUE aggregators;
 
-    if (!ctx->db) {
-        rb_raise(rb_path2class("SQLite3::Exception"), "cannot use a closed database");
-    }
-
     if (rb_respond_to(aggregator, rb_intern("arity"))) {
         VALUE ruby_arity = rb_funcall(aggregator, rb_intern("arity"), 0);
         arity = NUM2INT(ruby_arity);
@@ -216,6 +212,12 @@ rb_sqlite3_define_aggregator2(VALUE self, VALUE aggregator, VALUE ruby_name)
 #else
         rb_raise(rb_eArgError, "Aggregator arity=%d out of range -1..127", arity);
 #endif
+    }
+
+    StringValueCStr(ruby_name);
+
+    if (!ctx->db) {
+        rb_raise(rb_path2class("SQLite3::Exception"), "cannot use a closed database");
     }
 
     if (!rb_ivar_defined(self, rb_intern("-aggregators"))) {
