@@ -210,6 +210,111 @@ module SQLite3
       end
     end
 
+    def test_close_from_a_function_running_the_statement
+      @db.execute("create table t(x)")
+      @db.execute("insert into t values (1), (2)")
+      stmt = nil
+      @db.define_function("f") { |x|
+        stmt.close
+        x
+      }
+      stmt = @db.prepare("select f(x) from t")
+
+      assert_raises(SQLite3::MisuseException) { stmt.step }
+      refute_predicate stmt, :closed?
+
+      stmt.close
+      assert_predicate stmt, :closed?
+    end
+
+    def test_close_from_an_aggregate_running_the_statement
+      @db.execute("create table t(x)")
+      @db.execute("insert into t values (1), (2)")
+      stmt = nil
+      @db.create_aggregate("agg", 1) do
+        step { |ctx, x| stmt.close }
+        finalize { |ctx| ctx.result = 1 }
+      end
+      stmt = @db.prepare("select agg(x) from t")
+
+      assert_raises(SQLite3::MisuseException) { stmt.step }
+      refute_predicate stmt, :closed?
+    end
+
+    def test_close_from_a_collation_running_the_statement
+      @db.execute("create table t(x)")
+      @db.execute("insert into t values ('b'), ('a')")
+      stmt = nil
+      comparator = Object.new
+      comparator.define_singleton_method(:compare) { |a, b|
+        stmt.close
+        a <=> b
+      }
+      @db.collation("c", comparator)
+      stmt = @db.prepare("select x from t order by x collate c")
+
+      assert_raises(SQLite3::MisuseException) { stmt.step }
+      refute_predicate stmt, :closed?
+    end
+
+    def test_step_from_a_function_running_the_statement
+      @db.execute("create table t(x, y)")
+      @db.execute("insert into t values (1, 'a'), (2, 'b')")
+      stmt = nil
+      nested = false
+      @db.define_function("f") { |x|
+        unless nested
+          nested = true
+          while stmt.step; end
+        end
+        x
+      }
+      stmt = @db.prepare("select f(x), y from t")
+
+      assert_raises(SQLite3::MisuseException) { stmt.step }
+      assert_equal [1, "a"], stmt.step
+    end
+
+    def test_reset_from_a_function_running_the_statement
+      @db.execute("create table t(x, y)")
+      @db.execute("insert into t values (1, 'a'), (2, 'b')")
+      stmt = nil
+      @db.define_function("f") { |x|
+        stmt.reset!
+        x
+      }
+      stmt = @db.prepare("select f(x), y from t")
+
+      assert_raises(SQLite3::MisuseException) { stmt.step }
+    end
+
+    def test_clear_bindings_from_a_function_running_the_statement
+      @db.execute("create table t(x)")
+      @db.execute("insert into t values (1), (2)")
+      stmt = nil
+      @db.define_function("f") { |x|
+        stmt.clear_bindings!
+        x
+      }
+      stmt = @db.prepare("select ?1, f(x) from t")
+      stmt.bind_param(1, "b" * 5000)
+
+      assert_raises(SQLite3::MisuseException) { stmt.step }
+    end
+
+    def test_close_another_statement_from_a_function
+      @db.execute("create table t(x)")
+      @db.execute("insert into t values (1)")
+      other = @db.prepare("select 1")
+      @db.define_function("f") { |x|
+        other.close
+        x
+      }
+
+      assert_equal [[1]], @db.execute("select f(x) from t")
+      assert_predicate other, :closed?
+    end
+
     def test_bind_param_string
       stmt = SQLite3::Statement.new(@db, "select ?")
       stmt.bind_param(1, "hello")

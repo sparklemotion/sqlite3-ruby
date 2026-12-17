@@ -7,6 +7,7 @@ struct _sqlite3StmtRuby {
     sqlite3_stmt *st;
     sqlite3Ruby *db;
     int done_p;
+    int stepping_p;
 };
 
 typedef struct _sqlite3StmtRuby sqlite3StmtRuby;

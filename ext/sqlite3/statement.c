@@ -8,6 +8,13 @@
   if (_ctxt->db->flags & SQLITE3_RB_DATABASE_DISCARDED) \
     rb_raise(rb_path2class("SQLite3::Exception"), "cannot use a statement associated with a discarded database");
 
+/* Ruby code that runs inside sqlite3_step, such as a custom function, must not
+ * finalize, reset or step the statement that sqlite3_step is running, or clear
+ * its bindings. */
+#define REQUIRE_NOT_STEPPING(_ctxt, _action) \
+  if (_ctxt->stepping_p) \
+    rb_raise(rb_path2class("SQLite3::MisuseException"), "cannot %s a statement while it is being stepped", _action);
+
 VALUE cSqlite3Statement;
 
 static void
@@ -108,6 +115,8 @@ sqlite3_rb_close(VALUE self)
 
     REQUIRE_OPEN_STMT(ctx);
 
+    REQUIRE_NOT_STEPPING(ctx, "close");
+
     sqlite3_finalize(ctx->st);
     ctx->st = NULL;
 
@@ -143,6 +152,7 @@ step(VALUE self)
 
     REQUIRE_LIVE_DB(ctx);
     REQUIRE_OPEN_STMT(ctx);
+    REQUIRE_NOT_STEPPING(ctx, "step");
 
     if (ctx->done_p) { return Qnil; }
 
@@ -155,7 +165,9 @@ step(VALUE self)
     }
 
     rb_sqlite3_push_callback_frame(&frame);
+    ctx->stepping_p = 1;
     value = sqlite3_step(stmt);
+    ctx->stepping_p = 0;
     if ((callback_state = rb_sqlite3_pop_callback_frame(&frame))) { rb_jump_tag(callback_state); }
 
     if (value == SQLITE_DONE) {
@@ -355,6 +367,7 @@ reset_bang(VALUE self)
 
     REQUIRE_LIVE_DB(ctx);
     REQUIRE_OPEN_STMT(ctx);
+    REQUIRE_NOT_STEPPING(ctx, "reset");
 
     sqlite3_reset(ctx->st);
 
@@ -380,6 +393,7 @@ clear_bindings_bang(VALUE self)
 
     REQUIRE_LIVE_DB(ctx);
     REQUIRE_OPEN_STMT(ctx);
+    REQUIRE_NOT_STEPPING(ctx, "clear the bindings of");
 
     sqlite3_clear_bindings(ctx->st);
 
