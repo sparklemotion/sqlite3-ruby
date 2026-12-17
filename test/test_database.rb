@@ -1,6 +1,7 @@
 require "helper"
 require "tempfile"
 require "pathname"
+require "open3"
 
 module SQLite3
   class FakeExtensionSpecifier
@@ -1216,6 +1217,60 @@ module SQLite3
 
       @db.close
       assert_raise(SQLite3::Exception) { @db.serialize }
+    end
+
+    def test_serialize_page_read_error
+      skip("serialize not supported") unless @db.respond_to?(:serialize)
+      skip("SQLite before 3.55.0 returns zeroed pages") if Gem::Version.new(SQLite3::SQLITE_LOADED_VERSION) < Gem::Version.new("3.55.0")
+
+      Dir.mktmpdir do |dir|
+        path = File.join(dir, "test.db")
+        writer = SQLite3::Database.new(path)
+        writer.execute("pragma journal_mode = wal")
+        writer.execute("pragma wal_autocheckpoint = 0")
+        writer.execute("create table foo (a blob)")
+        writer.execute("insert into foo select randomblob(1000) from (with recursive r(i) as (values(1) union all select i + 1 from r limit 100) select i from r)")
+
+        # the reader caches page 1, so serialize reads the other pages from the truncated WAL
+        reader = SQLite3::Database.new(path)
+        reader.get_first_value("pragma page_count")
+        File.open("#{path}-wal", "r+") { |wal| wal.truncate(0) }
+
+        error = assert_raise(SQLite3::IOException) { reader.serialize }
+        assert_equal('unable to serialize database "main": failed to read a page', error.message)
+        assert_equal(SQLite3::Constants::ErrorCode::IOERR, error.code)
+      ensure
+        reader&.close
+        writer&.close
+      end
+    end
+
+    def test_serialize_out_of_memory
+      skip("serialize not supported") unless @db.respond_to?(:serialize)
+
+      # A subprocess, because the hard heap limit is process-wide and no pragma can raise it again.
+      # A database file, so that its pages are not all held in the heap.
+      load_path = $LOAD_PATH.flat_map { |dir| ["-I", dir] }
+      output, error, status = Open3.capture3(RbConfig.ruby, *load_path, "-e", <<~RUBY)
+        require "sqlite3"
+        require "tmpdir"
+        Dir.mktmpdir do |dir|
+          db = SQLite3::Database.new(File.join(dir, "test.db"))
+          db.execute("create table foo (a blob)")
+          db.execute("insert into foo select randomblob(4000) from (with recursive r(i) as (values(1) union all select i + 1 from r limit 4000) select i from r)")
+          db.execute("pragma hard_heap_limit = \#{8 * 1024 * 1024}")
+          begin
+            db.serialize
+          rescue NoMemoryError => e
+            print e.class
+          end
+        ensure
+          db&.close
+        end
+      RUBY
+
+      assert_predicate(status, :success?, error)
+      assert_equal("NoMemoryError", output)
     end
 
     def test_deserialize
