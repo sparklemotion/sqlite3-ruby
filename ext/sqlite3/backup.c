@@ -81,6 +81,8 @@ initialize(VALUE self, VALUE dstdb, VALUE dstname, VALUE srcdb, VALUE srcname)
     TypedData_Get_Struct(self, sqlite3BackupRuby, &backup_type, ctx);
     ddb_ctx = sqlite3_database_unwrap(dstdb);
     sdb_ctx = sqlite3_database_unwrap(srcdb);
+    StringValue(dstname);
+    StringValue(srcname);
 
     if (!sdb_ctx->db) {
         rb_raise(rb_eArgError, "cannot backup from a closed database");
@@ -117,8 +119,8 @@ step(VALUE self, VALUE nPage)
     int pages, status, callback_state;
 
     TypedData_Get_Struct(self, sqlite3BackupRuby, &backup_type, ctx);
-    REQUIRE_OPEN_BACKUP(ctx);
     pages = NUM2INT(nPage);
+    REQUIRE_OPEN_BACKUP(ctx);
 
     rb_sqlite3_push_callback_frame(&frame);
     status = sqlite3_backup_step(ctx->p, pages);

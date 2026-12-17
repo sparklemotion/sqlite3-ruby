@@ -61,6 +61,10 @@ prepare(VALUE self, VALUE db, VALUE sql)
 
     sql = rb_str_new_frozen(StringValue(sql));
 
+    if (!db_ctx->db) {
+        rb_raise(rb_eArgError, "prepare called on a closed database");
+    }
+
     TypedData_Get_Struct(self, sqlite3StmtRuby, &statement_type, ctx);
 
     /* Dereferencing a pointer to the database struct will be faster than accessing it through the
@@ -252,22 +256,25 @@ bind_param(VALUE self, VALUE key, VALUE value)
 {
     sqlite3StmtRubyPtr ctx;
     int status;
-    int index;
+    int index = 0;
 
     TypedData_Get_Struct(self, sqlite3StmtRuby, &statement_type, ctx);
-
-    REQUIRE_LIVE_DB(ctx);
-    REQUIRE_OPEN_STMT(ctx);
 
     switch (TYPE(key)) {
         case T_SYMBOL:
             key = rb_funcall(key, rb_intern("to_s"), 0);
         case T_STRING:
             if (RSTRING_PTR(key)[0] != ':') { key = rb_str_plus(rb_str_new2(":"), key); }
-            index = sqlite3_bind_parameter_index(ctx->st, StringValuePtr(key));
             break;
         default:
             index = (int)NUM2INT(key);
+    }
+
+    REQUIRE_LIVE_DB(ctx);
+    REQUIRE_OPEN_STMT(ctx);
+
+    if (RB_TYPE_P(key, T_STRING)) {
+        index = sqlite3_bind_parameter_index(ctx->st, StringValuePtr(key));
     }
 
     if (index == 0) {
@@ -469,13 +476,16 @@ column_name(VALUE self, VALUE index)
 {
     sqlite3StmtRubyPtr ctx;
     const char *name;
+    int column;
 
     TypedData_Get_Struct(self, sqlite3StmtRuby, &statement_type, ctx);
+
+    column = (int)NUM2INT(index);
 
     REQUIRE_LIVE_DB(ctx);
     REQUIRE_OPEN_STMT(ctx);
 
-    name = sqlite3_column_name(ctx->st, (int)NUM2INT(index));
+    name = sqlite3_column_name(ctx->st, column);
 
     VALUE ret = Qnil;
 
@@ -495,13 +505,16 @@ column_decltype(VALUE self, VALUE index)
 {
     sqlite3StmtRubyPtr ctx;
     const char *name;
+    int column;
 
     TypedData_Get_Struct(self, sqlite3StmtRuby, &statement_type, ctx);
+
+    column = (int)NUM2INT(index);
 
     REQUIRE_LIVE_DB(ctx);
     REQUIRE_OPEN_STMT(ctx);
 
-    name = sqlite3_column_decltype(ctx->st, (int)NUM2INT(index));
+    name = sqlite3_column_decltype(ctx->st, column);
 
     if (name) { return rb_utf8_str_new_cstr(name); }
     return Qnil;
@@ -512,13 +525,16 @@ column_decltype_downcased(VALUE self, VALUE index)
 {
     sqlite3StmtRubyPtr ctx;
     const char *name;
+    int column;
 
     TypedData_Get_Struct(self, sqlite3StmtRuby, &statement_type, ctx);
+
+    column = (int)NUM2INT(index);
 
     REQUIRE_LIVE_DB(ctx);
     REQUIRE_OPEN_STMT(ctx);
 
-    name = sqlite3_column_decltype(ctx->st, (int)NUM2INT(index));
+    name = sqlite3_column_decltype(ctx->st, column);
 
     if (name) { return interned_downcased_utf8_cstr(name); }
     return Qnil;
@@ -731,13 +747,16 @@ static VALUE
 database_name(VALUE self, VALUE index)
 {
     sqlite3StmtRubyPtr ctx;
+    int column;
     TypedData_Get_Struct(self, sqlite3StmtRuby, &statement_type, ctx);
+
+    column = NUM2INT(index);
 
     REQUIRE_LIVE_DB(ctx);
     REQUIRE_OPEN_STMT(ctx);
 
     return SQLITE3_UTF8_STR_NEW2(
-               sqlite3_column_database_name(ctx->st, NUM2INT(index)));
+               sqlite3_column_database_name(ctx->st, column));
 }
 
 #endif

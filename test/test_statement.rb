@@ -170,6 +170,41 @@ module SQLite3
       refute_nil result
     end
 
+    def test_column_name_when_conversion_closes_statement
+      index = converting_to(0, via: :to_int) { @stmt.close }
+      assert_closed_error("statement") { @stmt.column_name(index) }
+    end
+
+    def test_column_decltype_when_conversion_closes_statement
+      index = converting_to(0, via: :to_int) { @stmt.close }
+      assert_closed_error("statement") { @stmt.column_decltype(index) }
+    end
+
+    def test_column_decltype_downcased_when_conversion_closes_statement
+      index = converting_to(0, via: :to_int) { @stmt.close }
+      assert_closed_error("statement") { @stmt.send(:column_decltype_downcased, index) }
+    end
+
+    def test_new_when_sql_conversion_closes_database
+      sql = converting_to("select 1", via: :to_str) { @db.close }
+      sql.define_singleton_method(:encoding) { Encoding::UTF_8 }
+      error = assert_raise(ArgumentError) { SQLite3::Statement.new(@db, sql) }
+      assert_equal("prepare called on a closed database", error.message)
+    end
+
+    def test_database_name_when_conversion_closes_statement
+      skip("database_name not supported") unless @stmt.respond_to?(:database_name)
+
+      index = converting_to(0, via: :to_int) { @stmt.close }
+      assert_closed_error("statement") { @stmt.database_name(index) }
+    end
+
+    def test_bind_param_when_index_conversion_closes_statement
+      stmt = @db.prepare("select ?")
+      index = converting_to(1, via: :to_int) { stmt.close }
+      assert_closed_error("statement") { stmt.bind_param(index, 1) }
+    end
+
     def test_new_with_remainder
       stmt = SQLite3::Statement.new(@db, "select 'foo';bar")
       assert_equal "bar", stmt.remainder

@@ -31,6 +31,24 @@ module SQLite3
         assert_equal(@data.length, @ddb.execute("SELECT * FROM foo;").length)
       end
 
+      def test_new_when_destination_name_conversion_closes_destination
+        name = converting_to("main", via: :to_str) { @ddb.close }
+        error = assert_raise(ArgumentError) { SQLite3::Backup.new(@ddb, name, @sdb, "main") }
+        assert_equal("cannot backup to a closed database", error.message)
+      end
+
+      def test_new_when_source_name_conversion_closes_source
+        name = converting_to("main", via: :to_str) { @sdb.close }
+        error = assert_raise(ArgumentError) { SQLite3::Backup.new(@ddb, "main", @sdb, name) }
+        assert_equal("cannot backup from a closed database", error.message)
+      end
+
+      def test_step_when_conversion_finishes_backup
+        b = SQLite3::Backup.new(@ddb, "main", @sdb, "main")
+        pages = converting_to(-1, via: :to_int) { b.finish }
+        assert_closed_error("backup") { b.step(pages) }
+      end
+
       def test_backup_step_raises_the_busy_handler_exception
         Dir.mktmpdir do |dir|
           path = File.join(dir, "source.db")

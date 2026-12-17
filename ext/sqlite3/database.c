@@ -414,10 +414,11 @@ set_statement_timeout(VALUE self, VALUE milliseconds)
 {
     sqlite3RubyPtr ctx;
     TypedData_Get_Struct(self, sqlite3Ruby, &database_type, ctx);
+    int timeout = NUM2INT(milliseconds);
     REQUIRE_OPEN_DB(ctx);
 
-    ctx->stmt_timeout = NUM2INT(milliseconds);
-    int n = NUM2INT(milliseconds) == 0 ? -1 : 1000;
+    ctx->stmt_timeout = timeout;
+    int n = timeout == 0 ? -1 : 1000;
 
     sqlite3_progress_handler(ctx->db, n, rb_sqlite3_statement_timeout, (void *)ctx);
 
@@ -585,6 +586,10 @@ define_function_with_flags(VALUE self, VALUE name, VALUE flags)
     int status;
 
     TypedData_Get_Struct(self, sqlite3Ruby, &database_type, ctx);
+
+    StringValue(name);
+    int text_rep = NUM2INT(flags);
+
     REQUIRE_OPEN_DB(ctx);
 
     block = rb_block_proc();
@@ -593,7 +598,7 @@ define_function_with_flags(VALUE self, VALUE name, VALUE flags)
                  ctx->db,
                  StringValuePtr(name),
                  rb_proc_arity(block),
-                 NUM2INT(flags),
+                 text_rep,
                  (void *)block,
                  rb_sqlite3_func,
                  NULL,
@@ -792,9 +797,10 @@ set_busy_timeout(VALUE self, VALUE timeout)
 {
     sqlite3RubyPtr ctx;
     TypedData_Get_Struct(self, sqlite3Ruby, &database_type, ctx);
+    int ms = (int)NUM2INT(timeout);
     REQUIRE_OPEN_DB(ctx);
 
-    CHECK(ctx->db, sqlite3_busy_timeout(ctx->db, (int)NUM2INT(timeout)));
+    CHECK(ctx->db, sqlite3_busy_timeout(ctx->db, ms));
 
     return self;
 }
@@ -888,6 +894,7 @@ collation(VALUE self, VALUE name, VALUE comparator)
     char *key_ptr;
     long i;
     TypedData_Get_Struct(self, sqlite3Ruby, &database_type, ctx);
+    StringValue(name);
     REQUIRE_OPEN_DB(ctx);
 
     /* sqlite holds a raw pointer to the comparator, so keep it alive and
@@ -933,9 +940,10 @@ load_extension_internal(VALUE self, VALUE file)
     char *errMsg;
 
     TypedData_Get_Struct(self, sqlite3Ruby, &database_type, ctx);
+    const char *zFile = StringValuePtr(file);
     REQUIRE_OPEN_DB(ctx);
 
-    status = sqlite3_load_extension(ctx->db, StringValuePtr(file), 0, &errMsg);
+    status = sqlite3_load_extension(ctx->db, zFile, 0, &errMsg);
 
     CHECK_MSG(ctx->db, status, errMsg);
 
@@ -954,7 +962,6 @@ enable_load_extension(VALUE self, VALUE onoff)
     sqlite3RubyPtr ctx;
     int onoffparam;
     TypedData_Get_Struct(self, sqlite3Ruby, &database_type, ctx);
-    REQUIRE_OPEN_DB(ctx);
 
     if (Qtrue == onoff) {
         onoffparam = 1;
@@ -963,6 +970,8 @@ enable_load_extension(VALUE self, VALUE onoff)
     } else {
         onoffparam = (int)NUM2INT(onoff);
     }
+
+    REQUIRE_OPEN_DB(ctx);
 
     CHECK(ctx->db, sqlite3_enable_load_extension(ctx->db, onoffparam));
 
@@ -1074,9 +1083,9 @@ exec_batch(VALUE self, VALUE sql, VALUE results_as_hash)
     char *errMsg;
 
     TypedData_Get_Struct(self, sqlite3Ruby, &database_type, ctx);
+    sql = rb_str_new_frozen(StringValue(sql));
     REQUIRE_OPEN_DB(ctx);
 
-    sql = rb_str_new_frozen(StringValue(sql));
     sql_cstr = RSTRING_PTR(sql);
     timespecclear(&ctx->stmt_deadline);
 
@@ -1105,9 +1114,10 @@ db_filename(VALUE self, VALUE db_name)
     sqlite3RubyPtr ctx;
     const char *fname;
     TypedData_Get_Struct(self, sqlite3Ruby, &database_type, ctx);
+    const char *zDbName = StringValueCStr(db_name);
     REQUIRE_OPEN_DB(ctx);
 
-    fname = sqlite3_db_filename(ctx->db, StringValueCStr(db_name));
+    fname = sqlite3_db_filename(ctx->db, zDbName);
 
     if (fname) { return SQLITE3_UTF8_STR_NEW2(fname); }
     return Qnil;
@@ -1143,11 +1153,12 @@ serialize(int argc, VALUE *argv, VALUE self)
     VALUE result;
 
     TypedData_Get_Struct(self, sqlite3Ruby, &database_type, ctx);
-    REQUIRE_OPEN_DB(ctx);
 
     rb_scan_args(argc, argv, "01", &db_name);
 
     zSchema = NIL_P(db_name) ? NULL : StringValueCStr(db_name);
+
+    REQUIRE_OPEN_DB(ctx);
 
     data = sqlite3_serialize(ctx->db, zSchema, &size, 0);
 
@@ -1212,13 +1223,14 @@ deserialize(int argc, VALUE *argv, VALUE self)
     int status;
 
     TypedData_Get_Struct(self, sqlite3Ruby, &database_type, ctx);
-    REQUIRE_OPEN_DB(ctx);
 
     rb_scan_args(argc, argv, "11", &data, &db_name);
 
     StringValue(data);
     zSchema = NIL_P(db_name) ? NULL : StringValueCStr(db_name);
     szDb = RSTRING_LEN(data);
+
+    REQUIRE_OPEN_DB(ctx);
 
     /* SQLite's docs advise padding the buffer with about 20 extra bytes, because a maliciously
      * malformed image may make SQLite read past its end. See https://www.sqlite.org/c3ref/deserialize.html
