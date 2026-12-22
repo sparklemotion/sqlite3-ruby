@@ -41,6 +41,10 @@
 
 - `Statement#step` builds each row with fewer CPU instructions. Rows with more than one column benefit; single-column rows are unchanged. #801 @flavorjones @thomasklemm
 
+### Improved
+
+- `Statement#to_a` and `ResultSet#to_a` now collect rows in C, which makes `Database#execute` faster when it is called without a block. In a benchmark that selects 100 rows of 3 columns, `Database#execute` is about 1.8 times as fast with `results_as_hash`; the gain for array rows is smaller. #768 @jhawthorn
+
 ## 2.10.2 / 2026-10-26
 
 ### Security / Stability
