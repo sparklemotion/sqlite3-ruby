@@ -1,6 +1,6 @@
 # sqlite3-ruby Changelog
 
-## next / unreleased
+## 2.11.0 / 2026-12-22
 
 ### Dependencies
 
@@ -17,16 +17,13 @@
 
 - Experimental Ractor support. On Ruby 3.4 and later, when SQLite is compiled thread-safe, the extension declares itself Ractor-safe, and each Ractor can open and use its own connections. `SQLite3.ractor_safe?` reports whether the extension made the declaration. See [RACTOR.md](RACTOR.md) for the limits on sharing connections between Ractors and on fork safety. On Windows, we do not recommend using Ractors with Ruby 3.4 or 4.0, because a bug in Ruby can hang the process. We welcome bug reports, but we recommend caution before using Ractor support in production applications. #749 @rubys @sandlerr @tenderlove @flavorjones
 
-### Fixed
-
-- Fix a crash when the destination `Database` of an unfinished `SQLite3::Backup` is closed, or either of its `Database` objects is garbage-collected. A `Backup` now keeps both of its `Database` objects alive. Closing the destination `Database` finishes its unfinished backups, after which a `Backup` raises `SQLite3::Exception` "cannot use a closed backup". `Backup#step`, `Backup#finish`, and `Database#close` on the destination raise `SQLite3::Exception` when a callback calls them during `Backup#step`. Calling `Backup#initialize` on an unfinished `Backup` raises `SQLite3::Exception`. #781 @presidentialparakeet @flavorjones
-
 ### Changed
 
 - `SQLite3::VERSION`, `SQLite3::VERSION_INFO`, `SQLite3::SQLITE_VERSION` and `SQLite3::SQLITE_LOADED_VERSION` are frozen, so that any Ractor can read them. Code that mutates them now raises `FrozenError`. #749 @rubys @tenderlove
 
 ### Fixed
 
+- Fix a crash when the destination `Database` of an unfinished `SQLite3::Backup` is closed, or either of its `Database` objects is garbage-collected. A `Backup` now keeps both of its `Database` objects alive. Closing the destination `Database` finishes its unfinished backups, after which a `Backup` raises `SQLite3::Exception` "cannot use a closed backup". `Backup#step`, `Backup#finish`, and `Database#close` on the destination raise `SQLite3::Exception` when a callback calls them during `Backup#step`. Calling `Backup#initialize` on an unfinished `Backup` raises `SQLite3::Exception`. #781 @presidentialparakeet @flavorjones
 - Fix a use-after-free when a Ruby callback (a custom function or aggregate, a collation, or a `trace`, authorizer or `busy_handler` block) modifies the SQL string that SQLite is reading in `Database#execute_batch2` or in `Statement.new`, which `Database#prepare`, `#execute`, `#execute2`, `#query`, `#get_first_row` and `#get_first_value` call. `execute_batch2` could skip the rest of a batch or run SQL read from freed memory, and `Statement#sql`, `Statement#remainder` and the `sql` of a prepare error could contain freed bytes. SQLite now reads a frozen copy of the string. #784 @flavorjones
 - Fix a crash when `Database#statement_timeout=` is called on a closed database. It now raises `SQLite3::Exception`, as the other `Database` methods do. #767 @jhawthorn
 - `Statement#database_name` returns `nil` when SQLite provides no database name for the column, for example for `a+1` in `SELECT a, a+1 FROM t` or for column index `-1`. Previously it crashed the process. The method is defined only when the linked SQLite is built with `SQLITE_ENABLE_COLUMN_METADATA`; the precompiled native gems do not define it. #780 @flavorjones
@@ -36,13 +33,7 @@
 ### Improved
 
 - Binding a UTF-8 string, or an ASCII-only string in an ASCII-compatible encoding such as US-ASCII, no longer allocates a temporary String. #769 @thomasklemm @flavorjones
-
-### Improved
-
 - `Statement#step` builds each row with fewer CPU instructions. Rows with more than one column benefit; single-column rows are unchanged. #801 @flavorjones @thomasklemm
-
-### Improved
-
 - `Statement#to_a` and `ResultSet#to_a` now collect rows in C, which makes `Database#execute` faster when it is called without a block. In a benchmark that selects 100 rows of 3 columns, `Database#execute` is about 1.8 times as fast with `results_as_hash`; the gain for array rows is smaller. #768 @jhawthorn
 
 ## 2.10.2 / 2026-10-26
