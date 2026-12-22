@@ -1247,6 +1247,7 @@ module SQLite3
 
     def test_serialize_out_of_memory
       skip("serialize not supported") unless @db.respond_to?(:serialize)
+      skip("pragma hard_heap_limit not supported") unless @db.get_first_value("pragma hard_heap_limit")
 
       # A subprocess, because the hard heap limit is process-wide and no pragma can raise it again.
       # A database file, so that its pages are not all held in the heap.
