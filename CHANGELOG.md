@@ -28,6 +28,10 @@
 - `Statement#database_name` returns `nil` when SQLite provides no database name for the column, for example for `a+1` in `SELECT a, a+1 FROM t` or for column index `-1`. Previously it crashed the process. The method is defined only when the linked SQLite is built with `SQLITE_ENABLE_COLUMN_METADATA`; the precompiled native gems do not define it. #780 @flavorjones
 - Fix `Database#serialize` raising `NoMemoryError` when SQLite 3.55.0 or later cannot read a page of the database. It now raises `SQLite3::IOException`. With SQLite before 3.55.0, `Database#serialize` raises no error and returns the image with the unreadable pages filled with zeros. #794 @flavorjones
 
+### Improved
+
+- `Statement#to_a` and `ResultSet#to_a` now collect rows in C, which makes `Database#execute` faster when it is called without a block. In a benchmark that selects 100 rows of 3 columns, `Database#execute` is about 1.8 times as fast with `results_as_hash`; the gain for array rows is smaller. #768 @jhawthorn
+
 ## 2.10.2 / 2026-10-26
 
 ### Security / Stability
