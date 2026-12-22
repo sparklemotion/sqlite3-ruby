@@ -221,20 +221,33 @@ module SQLite3
       end
     end
 
-    def test_bind_utf8_text_does_not_allocate
+    def test_bind_text_does_not_allocate
       skip("allocation counts are CRuby-specific") unless RUBY_ENGINE == "ruby"
 
-      text = "h\u00e9llo"
+      ["h\u00e9llo", "hello".encode("US-ASCII"), "hello".encode("ISO-8859-1")].each do |text|
+        @db.prepare("select ?") do |stmt|
+          # The first pass fills method caches, which allocate.
+          allocations = 2.times.map do
+            before = GC.stat(:total_allocated_objects)
+            stmt.bind_param(1, text)
+            GC.stat(:total_allocated_objects) - before
+          end
 
-      @db.prepare("select ?") do |stmt|
-        # The first pass fills method caches, which allocate.
-        allocations = 2.times.map do
-          before = GC.stat(:total_allocated_objects)
-          stmt.bind_param(1, text)
-          GC.stat(:total_allocated_objects) - before
+          assert_equal 0, allocations.last, text.encoding
         end
+      end
+    end
 
-        assert_equal 0, allocations.last
+    def test_bind_ascii_only_text_as_utf8
+      ["US-ASCII", "ISO-8859-1", "UTF-32LE"].each do |encoding|
+        @db.prepare("select typeof(?), ?") do |stmt|
+          value = "hello".encode(encoding)
+          stmt.bind_params(value, value)
+          type, text = stmt.step
+          assert_equal "text", type
+          assert_equal "hello", text
+          assert_equal Encoding::UTF_8, text.encoding
+        end
       end
     end
 
