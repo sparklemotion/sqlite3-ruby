@@ -22,6 +22,9 @@ class IntegrationRactorTestCase < SQLite3::TestCase
     super
     skip("Requires a Ractor-safe build") unless SQLite3.ractor_safe?
 
+    # https://bugs.ruby-lang.org/issues/21537
+    skip("Ractors can hang on Windows before Ruby 4.1") if windows? && RUBY_VERSION < "4.1"
+
     # valgrind follows the child processes, and a Ruby process that has created a Ractor can't
     # exit cleanly under it: with RUBY_FREE_AT_EXIT, Ruby 4.0.7 reads freed memory in
     # ractor_free (RUBY_FREE_AT_EXIT=1 valgrind ruby -e 'Ractor.new { 1 }.value'); without it,

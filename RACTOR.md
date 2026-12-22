@@ -66,6 +66,11 @@ and only Ruby 3.4 and later have it. On earlier versions,
 Ractor raises `Ractor::UnsafeError` ("ractor unsafe method called from not
 main ractor").
 
+On Windows, we do not recommend using Ractors with Ruby 3.4 or 4.0. A
+[bug in those versions of Ruby](https://bugs.ruby-lang.org/issues/21537) can
+hang the process: garbage collection in one Ractor blocks while another Ractor
+is in `sleep`. The bug is fixed in Ruby 4.1.
+
 ## Database objects can't be shared between Ractors
 
 A `SQLite3::Database` can't be shared between Ractors.  Sending one to another
