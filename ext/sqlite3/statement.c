@@ -233,6 +233,7 @@ to_a(VALUE self)
 
     while (!NIL_P(row = step(self))) {
         rb_ary_push(rows, row);
+        rb_thread_check_ints();
     }
 
     return rows;
@@ -254,6 +255,7 @@ to_a_hash(VALUE self, VALUE columns)
             rb_hash_aset(hash, RARRAY_AREF(columns, i), rb_ary_entry(row, i));
         }
         rb_ary_push(rows, hash);
+        rb_thread_check_ints();
     }
 
     return rows;

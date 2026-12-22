@@ -1,7 +1,13 @@
 require "helper"
+require "timeout"
 
 module SQLite3
   class TestResultSet < SQLite3::TestCase
+    LONG_QUERY = <<~SQL
+      with recursive c(x) as (select 1 union all select x + 1 from c where x < 3000000)
+      select x from c
+    SQL
+
     def setup
       @db = SQLite3::Database.new ":memory:"
       super
@@ -71,6 +77,25 @@ module SQLite3
     def test_to_a_as_hash_duplicate_column_names
       @db.results_as_hash = true
       assert_equal [{"a" => 2}], @db.execute("select 1 as a, 2 as a")
+    end
+
+    def test_to_a_can_be_interrupted
+      assert_to_a_is_interrupted_before_the_last_row
+    end
+
+    def test_to_a_as_hash_can_be_interrupted
+      @db.results_as_hash = true
+      assert_to_a_is_interrupted_before_the_last_row
+    end
+
+    private def assert_to_a_is_interrupted_before_the_last_row
+      stmt = @db.prepare(LONG_QUERY)
+      rs = stmt.execute
+
+      assert_raises(Timeout::Error) { Timeout.timeout(0.01) { rs.to_a } }
+      refute_predicate stmt, :done?
+    ensure
+      stmt&.close
     end
   end
 end
