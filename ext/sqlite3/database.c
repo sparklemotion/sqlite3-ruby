@@ -1237,7 +1237,7 @@ deserialize(int argc, VALUE *argv, VALUE self)
     const char *zSchema;
     unsigned char *pData;
     sqlite3_int64 szDb, szBuf;
-    int status, was_deserializing;
+    int status;
 
     TypedData_Get_Struct(self, sqlite3Ruby, &database_type, ctx);
     REQUIRE_OPEN_DB(ctx);
@@ -1273,11 +1273,10 @@ deserialize(int argc, VALUE *argv, VALUE self)
 
     /* sqlite3_deserialize runs the trace and authorizer callbacks, which must not
      * start a backup to this connection. The callbacks cannot raise through it. */
-    was_deserializing = ctx->flags & SQLITE3_RB_DATABASE_DESERIALIZING;
-    ctx->flags |= SQLITE3_RB_DATABASE_DESERIALIZING;
+    ctx->deserializing++;
     status = sqlite3_deserialize(ctx->db, zSchema, pData, szDb, szDb,
                                  SQLITE_DESERIALIZE_FREEONCLOSE | SQLITE_DESERIALIZE_RESIZEABLE);
-    ctx->flags = (ctx->flags & ~SQLITE3_RB_DATABASE_DESERIALIZING) | was_deserializing;
+    ctx->deserializing--;
 
     CHECK(ctx->db, status);
 

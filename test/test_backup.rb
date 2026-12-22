@@ -171,6 +171,31 @@ module SQLite3
         assert_equal(@data.length, @ddb.execute("select count(*) from foo").first.first)
       end
 
+      def test_a_backup_cannot_start_while_an_overlapping_deserialize_is_unfinished
+        skip("serialize/deserialize not supported") unless @ddb.respond_to?(:deserialize)
+
+        image = @sdb.serialize("main")
+        # TruffleRuby runs each fiber on its own thread, which would block on the connection's mutex.
+        open = SQLite3::Constants::Open
+        destination = SQLite3::Database.new(":memory:", flags: open::READWRITE | open::CREATE | open::NOMUTEX)
+        destination.authorizer = proc {
+          Fiber.yield
+          0
+        }
+        first = Fiber.new { destination.deserialize(image) }
+        second = Fiber.new { destination.deserialize(image) }
+        first.resume
+        second.resume
+        first.resume
+        refute_predicate(first, :alive?)
+
+        assert_raise(SQLite3::BusyException) { SQLite3::Backup.new(destination, "main", @sdb, "main") }
+
+        second.resume
+        refute_predicate(second, :alive?)
+        SQLite3::Backup.new(destination, "main", @sdb, "main").finish
+      end
+
       def test_busy_handler_cannot_step_or_finish_the_backup_or_close_the_destination_during_step
         Dir.mktmpdir do |dir|
           path = File.join(dir, "source.db")
