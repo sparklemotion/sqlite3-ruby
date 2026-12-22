@@ -221,6 +221,23 @@ module SQLite3
       end
     end
 
+    def test_bind_utf8_text_does_not_allocate
+      skip("allocation counts are CRuby-specific") unless RUBY_ENGINE == "ruby"
+
+      text = "h\u00e9llo"
+
+      @db.prepare("select ?") do |stmt|
+        # The first pass fills method caches, which allocate.
+        allocations = 2.times.map do
+          before = GC.stat(:total_allocated_objects)
+          stmt.bind_param(1, text)
+          GC.stat(:total_allocated_objects) - before
+        end
+
+        assert_equal 0, allocations.last
+      end
+    end
+
     def test_bind_param_int
       stmt = SQLite3::Statement.new(@db, "select ?")
       stmt.bind_param(1, 10)
