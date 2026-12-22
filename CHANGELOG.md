@@ -37,6 +37,10 @@
 
 - Binding a UTF-8 string, or an ASCII-only string in an ASCII-compatible encoding such as US-ASCII, no longer allocates a temporary String. #769 @thomasklemm @flavorjones
 
+### Improved
+
+- `Statement#step` builds each row with fewer CPU instructions. Rows with more than one column benefit; single-column rows are unchanged. #801 @flavorjones @thomasklemm
+
 ## 2.10.2 / 2026-10-26
 
 ### Security / Stability

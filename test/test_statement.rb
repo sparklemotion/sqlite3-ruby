@@ -445,6 +445,21 @@ module SQLite3
       assert_equal ["foo"], r
     end
 
+    def test_step_with_a_row_of_many_columns
+      expected = Array.new(200) { |i| i.even? ? i : "column #{i}" }
+      stmt = @db.prepare("SELECT " + expected.map { |v| v.is_a?(String) ? "'#{v}'" : v }.join(", "))
+
+      GC.stress = true
+      row = stmt.step
+      GC.stress = false
+
+      assert_equal expected, row
+      assert_predicate row, :frozen?
+    ensure
+      GC.stress = false
+      stmt&.close
+    end
+
     def test_step_twice
       assert_not_nil @stmt.step
       refute_predicate @stmt, :done?

@@ -164,11 +164,13 @@ step(VALUE self)
     }
 
     length = sqlite3_column_count(stmt);
-    list = rb_ary_new2((long)length);
 
     switch (value) {
         case SQLITE_ROW: {
             int i;
+            VALUE values_buffer;
+            VALUE *values = ALLOCV_N(VALUE, values_buffer, length);
+
             for (i = 0; i < length; i++) {
                 VALUE val;
 
@@ -205,14 +207,18 @@ step(VALUE self)
                         rb_raise(rb_eRuntimeError, "bad type");
                 }
 
-                rb_ary_store(list, (long)i, val);
+                values[i] = val;
             }
+
+            list = rb_ary_new_from_values((long)length, values);
+            ALLOCV_END(values_buffer);
         }
         break;
         default:
             sqlite3_reset(stmt);
             ctx->done_p = 0;
             CHECK(sqlite3_db_handle(ctx->st), value);
+            list = rb_ary_new();
     }
 
     rb_obj_freeze(list);
