@@ -32,6 +32,10 @@
 - `Statement#database_name` returns `nil` when SQLite provides no database name for the column, for example for `a+1` in `SELECT a, a+1 FROM t` or for column index `-1`. Previously it crashed the process. The method is defined only when the linked SQLite is built with `SQLITE_ENABLE_COLUMN_METADATA`; the precompiled native gems do not define it. #780 @flavorjones
 - Fix `Database#serialize` raising `NoMemoryError` when SQLite 3.55.0 or later cannot read a page of the database. It now raises `SQLite3::IOException`. With SQLite before 3.55.0, `Database#serialize` raises no error and returns the image with the unreadable pages filled with zeros. #794 @flavorjones
 
+### Improved
+
+- Binding a UTF-8 string, or an ASCII-only string in an ASCII-compatible encoding such as US-ASCII, no longer allocates a temporary String. #769 @thomasklemm @flavorjones
+
 ## 2.10.2 / 2026-10-26
 
 ### Security / Stability

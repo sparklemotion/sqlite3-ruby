@@ -219,6 +219,56 @@ module SQLite3
       stmt.close
     end
 
+    def test_bind_invalid_utf8_as_text
+      ["\xff", "\xe2\x82"].each do |value|
+        @db.prepare("select typeof(?), ?") do |stmt|
+          stmt.bind_params(value, value)
+          type, text = stmt.step
+          assert_equal "text", type
+          assert_equal value.bytes, text.bytes
+          assert_equal Encoding::UTF_8, text.encoding
+        end
+      end
+    end
+
+    def test_bind_invalid_us_ascii_text_raises
+      @db.prepare("select ?") do |stmt|
+        assert_raises(Encoding::InvalidByteSequenceError) do
+          stmt.bind_param(1, "\xff".b.force_encoding(Encoding::US_ASCII))
+        end
+      end
+    end
+
+    def test_bind_text_does_not_allocate
+      skip("allocation counts are CRuby-specific") unless RUBY_ENGINE == "ruby"
+
+      ["h\u00e9llo", "hello".encode("US-ASCII"), "hello".encode("ISO-8859-1")].each do |text|
+        @db.prepare("select ?") do |stmt|
+          # The first pass fills method caches, which allocate.
+          allocations = 2.times.map do
+            before = GC.stat(:total_allocated_objects)
+            stmt.bind_param(1, text)
+            GC.stat(:total_allocated_objects) - before
+          end
+
+          assert_equal 0, allocations.last, text.encoding
+        end
+      end
+    end
+
+    def test_bind_ascii_only_text_as_utf8
+      ["US-ASCII", "ISO-8859-1", "UTF-32LE"].each do |encoding|
+        @db.prepare("select typeof(?), ?") do |stmt|
+          value = "hello".encode(encoding)
+          stmt.bind_params(value, value)
+          type, text = stmt.step
+          assert_equal "text", type
+          assert_equal "hello", text
+          assert_equal Encoding::UTF_8, text.encoding
+        end
+      end
+    end
+
     def test_bind_param_int
       stmt = SQLite3::Statement.new(@db, "select ?")
       stmt.bind_param(1, 10)
