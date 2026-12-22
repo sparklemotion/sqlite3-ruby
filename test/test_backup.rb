@@ -125,7 +125,7 @@ module SQLite3
         end
       end
 
-      def test_busy_handler_cannot_finish_the_backup_or_close_the_destination_during_step
+      def test_busy_handler_cannot_step_or_finish_the_backup_or_close_the_destination_during_step
         Dir.mktmpdir do |dir|
           path = File.join(dir, "source.db")
           source = SQLite3::Database.new(path)
@@ -135,6 +135,7 @@ module SQLite3
           backup = SQLite3::Backup.new(@ddb, "main", source, "main")
           errors = []
           source.busy_handler do
+            errors << assert_raise(SQLite3::Exception) { backup.step(1) }.message
             errors << assert_raise(SQLite3::Exception) { backup.finish }.message
             errors << assert_raise(SQLite3::Exception) { @ddb.close }.message
             false
@@ -143,6 +144,7 @@ module SQLite3
           assert_equal(SQLite3::Constants::ErrorCode::BUSY, backup.step(-1))
           assert_equal(
             [
+              "cannot use a backup while it is running a step",
               "cannot use a backup while it is running a step",
               "cannot close a database while a backup to it is running a step"
             ],
