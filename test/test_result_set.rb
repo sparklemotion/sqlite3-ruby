@@ -1,5 +1,6 @@
 require "helper"
 require "timeout"
+require "tmpdir"
 
 module SQLite3
   class TestResultSet < SQLite3::TestCase
@@ -96,6 +97,25 @@ module SQLite3
       refute_predicate stmt, :done?
     ensure
       stmt&.close
+    end
+
+    def test_to_a_as_hash_after_another_connection_changes_the_schema
+      Dir.mktmpdir do |dir|
+        path = File.join(dir, "test.db")
+        db = SQLite3::Database.new(path, results_as_hash: true)
+        other = SQLite3::Database.new(path)
+        db.execute("create table foo (a, b)")
+        db.execute("select * from foo")
+
+        other.execute("drop table foo")
+        other.execute("create table foo (b, a)")
+        other.execute("insert into foo (a, b) values ('a-value', 'b-value')")
+
+        assert_equal [{"a" => "a-value", "b" => "b-value"}], db.execute("select * from foo")
+      ensure
+        other&.close
+        db&.close
+      end
     end
   end
 end

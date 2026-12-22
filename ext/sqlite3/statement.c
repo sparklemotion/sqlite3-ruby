@@ -239,18 +239,25 @@ to_a(VALUE self)
     return rows;
 }
 
-/* Like to_a, but returns each row as a Hash keyed by +columns+. */
+/* Like to_a, but returns each row as a Hash keyed by column name. */
 static VALUE
-to_a_hash(VALUE self, VALUE columns)
+to_a_hash(VALUE self)
 {
     VALUE rows = rb_ary_new();
+    VALUE columns = Qnil;
     VALUE row;
-
-    Check_Type(columns, T_ARRAY);
 
     while (!NIL_P(row = step(self))) {
         VALUE hash = rb_hash_new();
         long i;
+
+        /* The first step recompiles the statement if the schema has changed, which can change the
+         * columns. */
+        if (NIL_P(columns)) {
+            columns = rb_funcall(self, rb_intern("columns"), 0);
+            Check_Type(columns, T_ARRAY);
+        }
+
         for (i = 0; i < RARRAY_LEN(columns); i++) {
             rb_hash_aset(hash, RARRAY_AREF(columns, i), rb_ary_entry(row, i));
         }
@@ -860,7 +867,7 @@ init_sqlite3_statement(void)
 
     rb_define_private_method(cSqlite3Statement, "column_decltype_downcased", column_decltype_downcased, 1);
     rb_define_private_method(cSqlite3Statement, "prepare", prepare, 2);
-    rb_define_private_method(cSqlite3Statement, "to_a_hash", to_a_hash, 1);
+    rb_define_private_method(cSqlite3Statement, "to_a_hash", to_a_hash, 0);
     rb_define_private_method(cSqlite3Statement, "stats_as_hash", stats_as_hash, 0);
     rb_define_private_method(cSqlite3Statement, "stat_for", stat_for, 1);
 }

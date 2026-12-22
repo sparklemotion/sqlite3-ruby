@@ -109,7 +109,7 @@ module SQLite3
     alias_method :next, :next_hash
 
     def to_a
-      @stmt.__send__(:to_a_hash, @stmt.columns)
+      @stmt.__send__(:to_a_hash)
     end
   end
 end
