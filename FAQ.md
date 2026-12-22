@@ -426,6 +426,36 @@ if you try to open a new transaction while one is already active. Use
 `Database#transaction_active?` to determine whether a transaction is
 active or not.
 
+## What must my callback not do?
+
+SQLite can call your Ruby code while it runs a statement or waits for a
+lock. This code includes custom functions, aggregates and collations, and
+`trace`, `authorizer` and `busy_handler` blocks. In that code:
+
+- Do not close the database.
+- Do not call `close`, `reset!`, `clear_bindings!` or `step` on the
+  statement that is running. Methods such as `Statement#execute`,
+  `Statement#each` and `ResultSet#next` call these for you.
+- In a `trace`, `authorizer` or `busy_handler` block, do not use that
+  database or its statements at all.
+
+A custom function or aggregate may run other statements on the same
+database.
+
+A similar rule applies to objects that you pass to this library. Ruby may
+call a conversion method on them, such as `to_int` or `to_str`. That method
+must not close the database, statement or backup that you passed the object
+to.
+
+`sqlite3-ruby` does not check for all of these mistakes. They can crash the
+process or give wrong results. We consider them bugs in the application,
+not bugs or security vulnerabilities in `sqlite3-ruby`.
+
+See the SQLite documentation for
+[functions](https://www.sqlite.org/c3ref/create_function.html),
+[authorizers](https://www.sqlite.org/c3ref/set_authorizer.html) and
+[busy handlers](https://www.sqlite.org/c3ref/busy_handler.html).
+
 ## How do I discover metadata about a table/index?
 
 ## How do I do tweak database settings?
