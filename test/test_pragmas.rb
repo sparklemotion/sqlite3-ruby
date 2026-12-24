@@ -144,5 +144,12 @@ module SQLite3
       @db.encoding = Encoding::UTF_8
       assert_equal(Encoding::UTF_8, @db.encoding)
     end
+
+    def test_table_info_closes_statement_on_early_exit
+      @db.execute("create table foo (a integer, b text)")
+      assert_equal "a", @db.table_info("foo") { |row| break row["name"] }
+      assert_raises(RuntimeError) { @db.table_info("foo") { raise "boom" } }
+      assert_nothing_raised { @db.execute("drop table foo") }
+    end
   end
 end
