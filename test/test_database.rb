@@ -1175,28 +1175,18 @@ module SQLite3
       assert_equal :foo, result
     end
 
-    def test_transaction_rolls_back_on_standard_error
+    def test_transaction_rolls_back_on_exception
       @db.execute("create table foo (a integer)")
-      assert_raises(RuntimeError) do
-        @db.transaction do
-          @db.execute("insert into foo values (1)")
-          raise "boom"
+      [RuntimeError, Interrupt].each do |error|
+        assert_raises(error) do
+          @db.transaction do
+            @db.execute("insert into foo values (1)")
+            raise error
+          end
         end
+        refute_predicate @db, :transaction_active?
+        assert_empty @db.execute("select * from foo")
       end
-      refute_predicate @db, :transaction_active?
-      assert_empty @db.execute("select * from foo")
-    end
-
-    def test_transaction_rolls_back_on_non_standard_error_exception
-      @db.execute("create table foo (a integer)")
-      assert_raises(Interrupt) do
-        @db.transaction do
-          @db.execute("insert into foo values (1)")
-          raise Interrupt
-        end
-      end
-      refute_predicate @db, :transaction_active?
-      assert_empty @db.execute("select * from foo")
     end
 
     def test_sqlite_dbpage_vtab
