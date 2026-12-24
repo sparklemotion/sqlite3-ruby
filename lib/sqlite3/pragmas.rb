@@ -62,11 +62,9 @@ module SQLite3
     def set_enum_pragma(name, mode, enums)
       match = if enums.is_a?(Array)
         # maybe deprecate this?
-        enums.find { |p| p.find { |i| i.to_s.downcase == mode.to_s.downcase } }
-      elsif mode.is_a?(String)
-        enums.fetch(mode.downcase)
+        enums.find { |p| p.find { |i| i.to_s.downcase == mode.to_s.downcase } }&.first&.upcase
       else
-        mode
+        enums.fetch(mode.to_s.downcase) { enums.values.find { |v| v.eql?(mode) } }
       end
 
       unless match
@@ -269,7 +267,7 @@ module SQLite3
     end
 
     def encoding=(mode)
-      set_string_pragma "encoding", mode, ENCODINGS
+      set_enum_pragma "encoding", mode, ENCODINGS
     end
 
     def foreign_key_check(*table, &block) # :yields: row
@@ -337,7 +335,7 @@ module SQLite3
     end
 
     def journal_mode=(mode)
-      set_string_pragma "journal_mode", mode, JOURNAL_MODES
+      set_enum_pragma "journal_mode", mode, JOURNAL_MODES
     end
 
     def journal_size_limit
@@ -361,7 +359,7 @@ module SQLite3
     end
 
     def locking_mode=(mode)
-      set_string_pragma "locking_mode", mode, LOCKING_MODES
+      set_enum_pragma "locking_mode", mode, LOCKING_MODES
     end
 
     def max_page_count
@@ -567,7 +565,7 @@ module SQLite3
     end
 
     def wal_checkpoint=(mode)
-      set_string_pragma "wal_checkpoint", mode, WAL_CHECKPOINTS
+      set_enum_pragma "wal_checkpoint", mode, WAL_CHECKPOINTS
     end
 
     def writable_schema=(mode)
@@ -609,13 +607,6 @@ module SQLite3
     end
 
     private
-
-    def set_string_pragma(pragma_name, value, valid_values)
-      valid_values.fetch(value.to_s.downcase) {
-        raise SQLite3::Exception, "unrecognized #{pragma_name} #{value.inspect}"
-      }
-      set_enum_pragma(pragma_name, value, valid_values)
-    end
 
     # Compares two version strings
     def version_compare(v1, v2)
