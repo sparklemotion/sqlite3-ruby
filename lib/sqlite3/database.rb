@@ -643,6 +643,7 @@ module SQLite3
         abort = false
         begin
           yield self
+        # ::Exception (not bare rescue or SQLite3::Exception) so Interrupt/SignalException roll back.
         rescue ::Exception # rubocop:disable Lint/RescueException
           abort = true
           raise
