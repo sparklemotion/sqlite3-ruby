@@ -643,7 +643,7 @@ module SQLite3
         abort = false
         begin
           yield self
-        rescue
+        rescue ::Exception # rubocop:disable Lint/RescueException
           abort = true
           raise
         ensure
