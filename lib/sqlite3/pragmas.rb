@@ -597,11 +597,7 @@ module SQLite3
             new_row["type"] = new_row["type"].downcase
           end
 
-          if block_given?
-            yield new_row
-          else
-            result << new_row
-          end
+          block_given? ? yield(new_row) : result << new_row
         end
 
         result
