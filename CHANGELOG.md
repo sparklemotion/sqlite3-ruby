@@ -7,6 +7,10 @@
 - Introduce native gem packages for Ruby 4.1. @flavorjones
 - Drop support for Ruby 3.2. @flavorjones
 
+### Packaging
+
+- The native gems for `*-linux-gnu` platforms now require glibc 2.34 or later. Previously they required glibc 2.29 or later. On systems with an older glibc, such as Debian 11 and Ubuntu 20.04, [avoid the native gem](INSTALLATION.md#avoiding-the-precompiled-native-gem) and compile the source gem instead. @flavorjones
+
 ## 2.11.0 / 2026-12-22
 
 ### Dependencies
