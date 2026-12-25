@@ -1,5 +1,11 @@
 # sqlite3-ruby Changelog
 
+## next / unreleased
+
+### Fixed
+
+- Return an Integer from `2**62` to `2**63 - 1`, or from `-2**63` to `-2**62 - 1`, exactly from a custom function or aggregate. Previously SQLite received it as a rounded floating-point value. @vikashagarwal
+
 ## 2.11.0 / 2026-12-22
 
 ### Dependencies

@@ -639,6 +639,13 @@ module SQLite3
       end
     end
 
+    def test_function_returns_64_bit_integers_exactly
+      [2**62, 2**62 + 1, 2**63 - 1, -2**62 - 1, -2**63].each do |integer|
+        @db.define_function("hello") { |a| integer }
+        assert_equal [integer, "integer"], @db.execute("select hello('world'), typeof(hello('world'))").first
+      end
+    end
+
     def test_function_raises_on_returned_text_longer_than_int_max
       text = string_longer_than_int_max
       @db.define_function("huge") { |a| text }
