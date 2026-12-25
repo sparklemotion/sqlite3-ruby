@@ -26,8 +26,8 @@ env:
 jobs:
   ruby_versions:
     outputs:
-      setup_ruby: "['3.2', '3.3', '3.4', '4.0']"
-      image_tag: "['3.2', '3.3', '3.4', '4.0']"
+      setup_ruby: "['3.3', '3.4', '4.0']"
+      image_tag: "['3.3', '3.4', '4.0']"
     runs-on: ubuntu-latest
     steps:
       - run: echo "generating rubies ..."
@@ -323,8 +323,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { ruby: "3.2", flavor: "alpine3.18" }
-          - { ruby: "3.2", flavor: "alpine3.19" }
           - { ruby: "3.3", flavor: "alpine3.18" }
           - { ruby: "3.3", flavor: "alpine3.19" }
           - { ruby: "3.4", flavor: "alpine" }

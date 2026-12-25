@@ -1,5 +1,11 @@
 # sqlite3-ruby Changelog
 
+## next / unreleased
+
+### Ruby
+
+- Drop support for Ruby 3.2. @flavorjones
+
 ## 2.11.0 / 2026-12-22
 
 ### Dependencies
