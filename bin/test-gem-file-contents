@@ -197,6 +197,25 @@ describe File.basename(gemfile) do
         end
       end
 
+      if gemspec.platform.to_s.end_with?("-linux-gnu")
+        it "does not require a newer glibc than INSTALLATION.md documents" do
+          installation = File.read(File.join(__dir__, "..", "INSTALLATION.md"), encoding: "UTF-8")
+          documented = installation[/^- `#{gemspec.platform}` \(requires: glibc >= ([\d.]+)\)$/, 1]
+          assert(documented, "expected INSTALLATION.md to document a glibc version for #{gemspec.platform}")
+
+          Dir.mktmpdir do |dir|
+            assert(system("tar -xOf #{gemfile} data.tar.gz | tar -xz -C #{dir}"), "could not unpack gem")
+
+            supported_ruby_versions.each do |version|
+              dump = `objdump -p #{dir}/lib/sqlite3/#{version}/sqlite3_native.so`
+              required = dump.scan(/\bGLIBC_([\d.]+)/).flatten.map { |v| Gem::Version.new(v) }.max
+              assert(required, "expected objdump to list glibc versions for ruby #{version}")
+              assert_operator(required, :<=, Gem::Version.new(documented), "newest glibc version for ruby #{version}")
+            end
+          end
+        end
+      end
+
       it "does not set metadata for msys2" do
         assert_nil(gemspec.metadata["msys2_mingw_dependencies"])
       end
