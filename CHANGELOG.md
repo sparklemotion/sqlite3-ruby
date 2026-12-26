@@ -1,6 +1,6 @@
 # sqlite3-ruby Changelog
 
-## next / unreleased
+## 2.12.0 / 2026-12-26
 
 ### Ruby
 
