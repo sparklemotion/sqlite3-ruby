@@ -9,16 +9,16 @@ This document will help you install the `sqlite3` ruby gem. It also contains ins
 
 In v2.5.0 and later, native (precompiled) gems are available for recent Ruby versions on these platforms:
 
-- `aarch64-linux-gnu` (requires: glibc >= 2.29)
+- `aarch64-linux-gnu` (requires: glibc >= 2.34)
 - `aarch64-linux-musl`
-- `arm-linux-gnu` (requires: glibc >= 2.29)
+- `arm-linux-gnu` (requires: glibc >= 2.34)
 - `arm-linux-musl`
 - `arm64-darwin`
 - `x64-mingw-ucrt`
-- `x86-linux-gnu` (requires: glibc >= 2.29)
+- `x86-linux-gnu` (requires: glibc >= 2.34)
 - `x86-linux-musl`
 - `x86_64-darwin`
-- `x86_64-linux-gnu` (requires: glibc >= 2.29)
+- `x86_64-linux-gnu` (requires: glibc >= 2.34)
 - `x86_64-linux-musl`
 
 ⚠ Musl linux users should update to Bundler >= 2.5.6 to avoid https://github.com/rubygems/rubygems/issues/7432
