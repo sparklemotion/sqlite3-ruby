@@ -65,7 +65,7 @@ Minitest::Reporters.use!([Minitest::Reporters::SpecReporter.new])
 
 puts "Testing '#{gemfile}' (#{gemspec.platform})"
 describe File.basename(gemfile) do
-  let(:supported_ruby_versions) { ["3.2", "3.3", "3.4", "4.0"] }
+  let(:supported_ruby_versions) { ["3.3", "3.4", "4.0", "4.1"] }
 
   describe "setup" do
     it "gemfile contains some files" do
@@ -194,6 +194,25 @@ describe File.basename(gemfile) do
             gemspec.required_ruby_version.satisfied_by?(Gem::Version.new(v)),
             "required_ruby_version='#{gemspec.required_ruby_version}' should support ruby #{v}"
           )
+        end
+      end
+
+      if gemspec.platform.to_s.end_with?("-linux-gnu")
+        it "does not require a newer glibc than INSTALLATION.md documents" do
+          installation = File.read(File.join(__dir__, "..", "INSTALLATION.md"), encoding: "UTF-8")
+          documented = installation[/^- `#{gemspec.platform}` \(requires: glibc >= ([\d.]+)\)$/, 1]
+          assert(documented, "expected INSTALLATION.md to document a glibc version for #{gemspec.platform}")
+
+          Dir.mktmpdir do |dir|
+            assert(system("tar -xOf #{gemfile} data.tar.gz | tar -xz -C #{dir}"), "could not unpack gem")
+
+            supported_ruby_versions.each do |version|
+              dump = `objdump -p #{dir}/lib/sqlite3/#{version}/sqlite3_native.so`
+              required = dump.scan(/\bGLIBC_([\d.]+)/).flatten.map { |v| Gem::Version.new(v) }.max
+              assert(required, "expected objdump to list glibc versions for ruby #{version}")
+              assert_operator(required, :<=, Gem::Version.new(documented), "newest glibc version for ruby #{version}")
+            end
+          end
         end
       end
 
