@@ -12,7 +12,7 @@ group :test do
 end
 
 group :development do
-  gem "rdoc", "8.1.0"
+  gem "rdoc", "8.2.0"
 
   gem "rubocop-minitest", "0.41.0", require: false
   gem "standard", "1.57.0", require: false
