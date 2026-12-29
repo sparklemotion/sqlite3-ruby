@@ -63,6 +63,28 @@ module SQLite3
       refute(@db.get_boolean_pragma("read_uncommitted"))
     end
 
+    def test_get_query_pragma_with_a_single_quote_in_the_parameter
+      @db.execute(%(CREATE TABLE "it's" (name TEXT)))
+      @db.execute(%(CREATE INDEX "it's_name" ON "it's" (name)))
+
+      assert_equal(["it's_name"], @db.index_list("it's").map { |row| row[1] })
+    end
+
+    def test_get_query_pragma_parameter_cannot_end_the_string_literal
+      @db.execute("CREATE TABLE users (name TEXT)")
+      @db.execute("CREATE INDEX users_name ON users (name)")
+
+      assert_empty(@db.index_list("users') --"))
+    end
+
+    def test_get_query_pragma_with_an_array_parameter
+      @db.execute("CREATE TABLE users (name TEXT)")
+      @db.execute("CREATE INDEX users_name ON users (name)")
+
+      assert_equal(@db.index_list("users"), @db.index_list(["users"]))
+      assert_empty(@db.index_list([]))
+    end
+
     def test_set_boolean_pragma
       @db.set_boolean_pragma("read_uncommitted", 1)
 

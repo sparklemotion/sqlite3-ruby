@@ -1,5 +1,11 @@
 # sqlite3-ruby Changelog
 
+## next / unreleased
+
+### Fixed
+
+- `Database#index_list`, `#foreign_key_list`, `#foreign_key_check`, `#integrity_check` and `#quick_check` now accept a table name that contains a single quote, and `#index_info` and `#index_xinfo` accept such an index name. Previously `index_list("it's")` raised `SQLite3::SQLException`, and `index_list("users') --")` returned the indexes of `users`. @flavorjones
+
 ## 2.12.0 / 2026-12-26
 
 ### Ruby
