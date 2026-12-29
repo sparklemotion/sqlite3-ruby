@@ -85,6 +85,17 @@ module SQLite3
       assert_empty(@db.index_list([]))
     end
 
+    def test_integrity_check_and_quick_check_limit_the_number_of_errors
+      @db.execute("CREATE TABLE users (age INTEGER CHECK (age > 0))")
+      @db.ignore_check_constraints = true
+      @db.execute("INSERT INTO users VALUES (-1), (-2), (-3)")
+      @db.ignore_check_constraints = false
+
+      assert_equal(3, @db.integrity_check.length)
+      assert_equal(2, @db.integrity_check(2).length)
+      assert_equal(2, @db.quick_check(2).length)
+    end
+
     def test_set_boolean_pragma
       @db.set_boolean_pragma("read_uncommitted", 1)
 

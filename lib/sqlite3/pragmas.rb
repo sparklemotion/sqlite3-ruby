@@ -46,7 +46,9 @@ module SQLite3
       if params.empty?
         execute("PRAGMA #{name}", &block)
       else
-        args = params.map { |param| "'#{SQLite3::Database.quote(param.to_s)}'" }.join(",")
+        args = params.map { |param|
+          param.is_a?(Integer) ? param : "'#{SQLite3::Database.quote(param.to_s)}'"
+        }.join(",")
         execute("PRAGMA #{name}( #{args} )", &block)
       end
     end
