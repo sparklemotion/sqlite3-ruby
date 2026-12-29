@@ -41,10 +41,14 @@ module SQLite3
     # each row of the result set will be yielded to it. Otherwise, the results
     # are returned as an array.
     def get_query_pragma(name, *params, &block) # :yields: row
+      params.flatten!
+
       if params.empty?
         execute("PRAGMA #{name}", &block)
       else
-        args = "'" + params.join("','") + "'"
+        args = params.map { |param|
+          param.is_a?(Integer) ? param : "'#{SQLite3::Database.quote(param.to_s)}'"
+        }.join(",")
         execute("PRAGMA #{name}( #{args} )", &block)
       end
     end
