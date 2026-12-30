@@ -286,7 +286,8 @@ to_a_hash(VALUE self)
  * - Float        → REAL
  * - SQLite3::Blob → BLOB
  * - String with Encoding::ASCII_8BIT (a.k.a. BINARY) → BLOB
- * - String with Encoding::UTF_16LE or Encoding::UTF_16BE → TEXT (bound as UTF-16)
+ * - String with Encoding::UTF_16LE or Encoding::UTF_16BE, whichever matches the byte order of the
+ *   platform → TEXT (bound as UTF-16)
  * - String (all other encodings) → TEXT (re-encoded to UTF-8 if necessary)
  * - Any other type → raises RuntimeError
  *
@@ -343,7 +344,8 @@ bind_param(VALUE self, VALUE key, VALUE value)
             } else {
 
 
-                if (UTF16_LE_P(value) || UTF16_BE_P(value)) {
+                const union { uint16_t u16; uint8_t u8[2]; } native = { 1 };
+                if (native.u8[0] ? UTF16_LE_P(value) : UTF16_BE_P(value)) {
                     status = sqlite3_bind_text16(
                                  ctx->st,
                                  index,

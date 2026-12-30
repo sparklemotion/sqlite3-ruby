@@ -6,6 +6,7 @@
 
 - `Database#index_list`, `#foreign_key_list`, `#foreign_key_check`, `#integrity_check` and `#quick_check` now accept a table name that contains a single quote, and `#index_info` and `#index_xinfo` accept such an index name. Previously `index_list("it's")` raised `SQLite3::SQLException`, and `index_list("users') --")` returned the indexes of `users`. @flavorjones
 - `Database#integrity_check` and `#quick_check` again accept an Integer limit on the number of errors. With SQLite 3.46.0 or later, `integrity_check(5)` raised `SQLite3::SQLException` "no such table: 5". @flavorjones
+- Fix corrupted text when binding a UTF-16 string whose byte order is not the platform's, such as a UTF-16BE string on x86 or ARM. SQLite read the bytes in the platform's order, so `"hello"` was stored as `"栀攀氀氀漀"`. The string is now converted to UTF-8. @yorzi
 
 ## 2.12.0 / 2026-12-26
 
