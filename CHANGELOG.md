@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- Return an Integer from `2**62` to `2**63 - 1`, or from `-2**63` to `-2**62 - 1`, exactly from a custom function or aggregate. Previously SQLite received it as a rounded floating-point value. @vikashagarwal
 - `Database#index_list`, `#foreign_key_list`, `#foreign_key_check`, `#integrity_check` and `#quick_check` now accept a table name that contains a single quote, and `#index_info` and `#index_xinfo` accept such an index name. Previously `index_list("it's")` raised `SQLite3::SQLException`, and `index_list("users') --")` returned the indexes of `users`. @flavorjones
 - `Database#integrity_check` and `#quick_check` again accept an Integer limit on the number of errors. With SQLite 3.46.0 or later, `integrity_check(5)` raised `SQLite3::SQLException` "no such table: 5". @flavorjones
 
