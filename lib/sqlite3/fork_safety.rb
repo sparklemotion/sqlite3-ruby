@@ -24,14 +24,16 @@ module SQLite3
 
       def track(database) # :nodoc:
         @mutex.synchronize do
-          @databases[database] = true
+          # The database is the value because TruffleRuby holds only the values of a WeakMap weakly:
+          # https://github.com/truffleruby/truffleruby/issues/2547
+          @databases[database.object_id] = database
         end
       end
 
       def discard # :nodoc:
         warned = @suppress
-        # #keys returns strong references, so GC can't collect a database while this method uses it
-        @databases.keys.each do |db|
+        # #values returns strong references, so GC can't collect a database while this method uses it
+        @databases.values.each do |db|
           unless db.closed? || db.readonly?
             unless warned
               # If you are here, you may want to read
