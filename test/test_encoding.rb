@@ -174,5 +174,20 @@ module SQLite3
       assert_equal @db.encoding, row.first.first.encoding
       assert_equal str.encode("UTF-8"), row.first.first
     end
+
+    def test_function_return_non_utf8_strings
+      [
+        ["café", "ISO-8859-1"],
+        ["猫舌", "EUC-JP"],
+        ["hello", "UTF-16LE"],
+        ["hello", "UTF-16BE"]
+      ].each do |expected, enc|
+        @db.define_function("encoded_text") { expected.encode(enc) }
+        actual = @db.get_first_value("SELECT encoded_text()")
+        assert_equal Encoding::UTF_8, actual.encoding
+        assert_predicate actual, :valid_encoding?
+        assert_equal expected, actual
+      end
+    end
   end
 end

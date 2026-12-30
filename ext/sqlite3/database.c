@@ -518,6 +518,9 @@ set_sqlite3_func_result(sqlite3_context *ctx, VALUE result)
                     SQLITE_TRANSIENT
                 );
             } else {
+                if (!UTF8_P(result) && !rb_enc_str_asciionly_p(result)) {
+                    result = rb_str_encode(result, rb_enc_from_encoding(rb_utf8_encoding()), 0, Qnil);
+                }
                 sqlite3_result_text(
                     ctx,
                     (const char *)StringValuePtr(result),
