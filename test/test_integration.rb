@@ -194,6 +194,49 @@ class IntegrationTestCase < SQLite3::TestCase
     end
   end
 
+  def test_exception_messages_are_utf8
+    @db.execute("CREATE TABLE café (n INTEGER UNIQUE)")
+    @db.execute("INSERT INTO café VALUES (1)")
+    @db.execute(<<~SQL)
+      CREATE TRIGGER check_n BEFORE INSERT ON café WHEN NEW.n < 0
+      BEGIN SELECT RAISE(ABORT, 'número inválido'); END
+    SQL
+
+    constraint = assert_raise(SQLite3::ConstraintException) { @db.execute("INSERT INTO café VALUES (1)") }
+    trigger = assert_raise(SQLite3::ConstraintException) { @db.execute("INSERT INTO café VALUES (-1)") }
+    batch = assert_raise(SQLite3::SQLException) { @db.execute_batch2("SELECT * FROM naïve") }
+
+    assert_equal("UNIQUE constraint failed: café.n", constraint.message)
+    assert_equal("número inválido", trigger.message)
+    assert_equal("no such table: naïve", batch.message)
+  end
+
+  def test_prepare_exception_with_multibyte_sql
+    exception = assert_raise(SQLite3::SQLException) { @db.prepare("SELECT 'ééééé', naïve") }
+
+    assert_equal(Encoding::UTF_8, exception.sql.encoding)
+    assert_equal(Encoding::UTF_8, exception.message.encoding)
+
+    if exception.sql_offset >= 0 # HAVE_SQLITE_ERROR_OFFSET
+      assert_equal(<<~MSG.chomp, exception.message)
+        no such column: naïve:
+        SELECT 'ééééé', naïve
+                        ^
+      MSG
+    end
+
+    exception = assert_raise(SQLite3::SQLException) { @db.prepare("SELECT 'éé',\n  asdf") }
+
+    if exception.sql_offset >= 0 # HAVE_SQLITE_ERROR_OFFSET
+      assert_equal(<<~MSG.chomp, exception.message)
+        no such column: asdf:
+        SELECT 'éé',
+          asdf
+          ^
+      MSG
+    end
+  end
+
   def test_prepare_invalid_column
     assert_raise(SQLite3::SQLException) do
       @db.prepare "select k from foo"

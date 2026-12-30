@@ -22,12 +22,13 @@ module SQLite3
 
       offset = @sql_offset
       sql.lines.flat_map do |line|
-        if offset >= 0 && line.length > offset
-          blanks = " " * offset
+        if offset >= 0 && line.bytesize > offset
+          column = line.byteslice(0, offset).length
+          blanks = " " * column
           offset = -1
           [line.chomp, blanks + "^"]
         else
-          offset -= line.length if offset
+          offset -= line.bytesize if offset
           line.chomp
         end
       end.join("\n")

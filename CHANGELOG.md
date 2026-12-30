@@ -6,6 +6,7 @@
 
 - `Database#index_list`, `#foreign_key_list`, `#foreign_key_check`, `#integrity_check` and `#quick_check` now accept a table name that contains a single quote, and `#index_info` and `#index_xinfo` accept such an index name. Previously `index_list("it's")` raised `SQLite3::SQLException`, and `index_list("users') --")` returned the indexes of `users`. @flavorjones
 - `Database#integrity_check` and `#quick_check` again accept an Integer limit on the number of errors. With SQLite 3.46.0 or later, `integrity_check(5)` raised `SQLite3::SQLException` "no such table: 5". @flavorjones
+- The `message` and `sql` of an exception raised for a SQLite error are now UTF-8. Previously they were ASCII-8BIT, so combining a message that contains non-ASCII characters with a non-ASCII UTF-8 string raised `Encoding::CompatibilityError`. The `^` marker in the message of a prepare error now points to the right column when the SQL contains multibyte characters. @yorzi
 
 ## 2.12.0 / 2026-12-26
 
