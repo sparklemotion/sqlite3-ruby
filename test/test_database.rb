@@ -1175,6 +1175,20 @@ module SQLite3
       assert_equal :foo, result
     end
 
+    def test_transaction_rolls_back_on_exception
+      @db.execute("create table foo (a integer)")
+      [RuntimeError, Interrupt].each do |error|
+        assert_raises(error) do
+          @db.transaction do
+            @db.execute("insert into foo values (1)")
+            raise error
+          end
+        end
+        refute_predicate @db, :transaction_active?
+        assert_empty @db.execute("select * from foo")
+      end
+    end
+
     def test_sqlite_dbpage_vtab
       skip("sqlite_dbpage not supported") unless SQLite3::SQLITE_PACKAGED_LIBRARIES
 
