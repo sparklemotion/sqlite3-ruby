@@ -74,7 +74,7 @@ rb_sqlite3_raise(sqlite3 *db, int status)
         return;
     }
 
-    VALUE exception = rb_exc_new2(klass, sqlite3_errmsg(db));
+    VALUE exception = rb_exc_new_str(klass, SQLITE3_UTF8_STR_NEW2(sqlite3_errmsg(db)));
     rb_iv_set(exception, "@code", INT2FIX(status));
 
     rb_exc_raise(exception);
@@ -91,7 +91,7 @@ rb_sqlite3_raise_msg(sqlite3 *db, int status, const char *msg)
         return;
     }
 
-    VALUE exception = rb_exc_new2(klass, msg);
+    VALUE exception = rb_exc_new_str(klass, SQLITE3_UTF8_STR_NEW2(msg));
     rb_iv_set(exception, "@code", INT2FIX(status));
     sqlite3_free((void *)msg);
 
@@ -112,10 +112,10 @@ rb_sqlite3_raise_with_sql(sqlite3 *db, int status, const char *sql)
     error_offset = sqlite3_error_offset(db);
 #endif
 
-    VALUE exception = rb_exc_new2(klass, error_msg);
+    VALUE exception = rb_exc_new_str(klass, SQLITE3_UTF8_STR_NEW2(error_msg));
     rb_iv_set(exception, "@code", INT2FIX(status));
     if (sql) {
-        rb_iv_set(exception, "@sql", rb_str_new2(sql));
+        rb_iv_set(exception, "@sql", SQLITE3_UTF8_STR_NEW2(sql));
         rb_iv_set(exception, "@sql_offset", INT2FIX(error_offset));
     }
 
