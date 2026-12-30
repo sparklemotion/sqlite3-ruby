@@ -59,6 +59,28 @@ module SQLite3
       end
     end
 
+    def test_set_enum_pragma_invalid_modes
+      ["bogus", :bogus, 999, 1.0, nil, false, true].each do |mode|
+        assert_raises(SQLite3::Exception) do
+          @db.temp_store = mode
+        end
+      end
+      assert_empty @db.test_statements
+    end
+
+    def test_set_enum_pragma_array_enums
+      @db.set_enum_pragma("temp_store", "memory", [["memory", 2]])
+      assert_equal ["PRAGMA temp_store='MEMORY'"], @db.test_statements
+      assert_equal 2, @db.temp_store
+    end
+
+    def test_set_enum_pragma_symbol_and_zero
+      @db.temp_store = :memory
+      assert_equal 2, @db.temp_store
+      @db.temp_store = 0
+      assert_equal 0, @db.temp_store
+    end
+
     def test_get_boolean_pragma
       refute(@db.get_boolean_pragma("read_uncommitted"))
     end
