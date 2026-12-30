@@ -174,5 +174,13 @@ module SQLite3
       assert_equal @db.encoding, row.first.first.encoding
       assert_equal str.encode("UTF-8"), row.first.first
     end
+
+    def test_bind_param_utf16le_and_utf16be
+      ["hello", "猫舌", ""].each do |str|
+        ["UTF-16LE", "UTF-16BE"].each do |enc|
+          assert_equal str, @db.get_first_value("SELECT ?", [str.encode(enc)])
+        end
+      end
+    end
   end
 end
