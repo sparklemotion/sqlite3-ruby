@@ -177,5 +177,17 @@ module SQLite3
         db&.close
       end
     end
+
+    def test_fork_safety_does_not_track_garbage_collected_databases
+      # WeakMap#size can include entries that GC has already cleared, so count the live ones
+      tracked = -> { ForkSafety.instance_variable_get(:@databases).count }
+
+      GC.start
+      before = tracked.call
+      500.times { SQLite3::Database.new(":memory:").close }
+      GC.start
+
+      assert_operator(tracked.call - before, :<, 100)
+    end
   end
 end

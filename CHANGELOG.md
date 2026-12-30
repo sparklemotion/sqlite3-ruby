@@ -6,6 +6,7 @@
 
 - `Database#index_list`, `#foreign_key_list`, `#foreign_key_check`, `#integrity_check` and `#quick_check` now accept a table name that contains a single quote, and `#index_info` and `#index_xinfo` accept such an index name. Previously `index_list("it's")` raised `SQLite3::SQLException`, and `index_list("users') --")` returned the indexes of `users`. @flavorjones
 - `Database#integrity_check` and `#quick_check` again accept an Integer limit on the number of errors. With SQLite 3.46.0 or later, `integrity_check(5)` raised `SQLite3::SQLException` "no such table: 5". @flavorjones
+- Fix a memory leak in the fork safety check, which kept a small object for every `Database` that was ever opened, even after the `Database` was closed and garbage-collected. @yorzi
 
 ## 2.12.0 / 2026-12-26
 

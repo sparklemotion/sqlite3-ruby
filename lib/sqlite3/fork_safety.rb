@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require "weakref"
-
 module SQLite3
   # based on Rails's active_support/fork_tracker.rb
   module ForkSafety
@@ -15,7 +13,7 @@ module SQLite3
       end
     end
 
-    @databases = []
+    @databases = ObjectSpace::WeakMap.new
     @mutex = Mutex.new
     @suppress = false
 
@@ -26,33 +24,28 @@ module SQLite3
 
       def track(database) # :nodoc:
         @mutex.synchronize do
-          @databases << WeakRef.new(database)
+          @databases[database] = true
         end
       end
 
       def discard # :nodoc:
         warned = @suppress
-        @databases.each do |db|
-          next unless db.weakref_alive?
-
-          begin
-            unless db.closed? || db.readonly?
-              unless warned
-                # If you are here, you may want to read
-                # https://github.com/sparklemotion/sqlite3-ruby/pull/558
-                warn("Writable sqlite database connection(s) were inherited from a forked process. " \
-                     "This is unsafe and the connections are being closed to prevent possible data " \
-                     "corruption. Please close writable sqlite database connections before forking.",
-                  uplevel: 0)
-                warned = true
-              end
-              db.close
+        # #keys returns strong references, so GC can't collect a database while this method uses it
+        @databases.keys.each do |db|
+          unless db.closed? || db.readonly?
+            unless warned
+              # If you are here, you may want to read
+              # https://github.com/sparklemotion/sqlite3-ruby/pull/558
+              warn("Writable sqlite database connection(s) were inherited from a forked process. " \
+                   "This is unsafe and the connections are being closed to prevent possible data " \
+                   "corruption. Please close writable sqlite database connections before forking.",
+                uplevel: 0)
+              warned = true
             end
-          rescue WeakRef::RefError
-            # GC may run while this method is executing, and that's OK
+            db.close
           end
         end
-        @databases.clear
+        @databases = ObjectSpace::WeakMap.new
       end
 
       # Call to suppress the fork-related warnings.
